@@ -1,0 +1,3 @@
+THIS IS A LO-FI PROTOTYPE FOR MY HCI PROJECT.
+
+To use, simply type "flask run" into a terminal within the directory. The website will then be running on http://127.0.0.1:5000.

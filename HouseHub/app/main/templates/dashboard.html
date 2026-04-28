@@ -1,0 +1,475 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h1 class="mb-1">{{ household.name }}</h1>
+            <p class="text-muted mb-0">Shared house code: {{ household_code }}</p>
+        </div>
+        <div>
+            {% if not current_user.is_authenticated %}
+                <span class="badge text-bg-warning">View only, sign in to update.</span>
+            {% else %}
+                <span class="badge text-bg-success">Signed in</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Roommates of {{ household.name }}</h5>
+                    <ul class="list-group list-group-flush">
+                        {% for roomie in household.roomies %}
+                            <li class="list-group-item px-0">
+                                {{ roomie.username }}
+                                {% if current_user.is_authenticated and roomie.id == current_user.id %}
+                                    <span class="badge text-bg-secondary ms-1">you</span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">All Chores</h5>
+
+                    {% if attention_chores %}
+                        <div class="list-group">
+                            {% for chore in attention_chores %}
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                        <div>
+                                            <strong>{{ chore.title }}</strong><br>
+                                            <small class="text-muted">
+                                                Assigned to:
+                                                {% if chore.assigned_roomie %}
+                                                    {{ chore.assigned_roomie.username }}
+                                                {% else %}
+                                                    Unassigned
+                                                {% endif %}
+                                            </small>
+                                            <br>
+                                            <small class="text-muted">
+                                                {% if chore.assigned_at %}
+                                                    Assigned {{ chore.assigned_at.strftime('%b %d, %Y') }}
+                                                {% endif %}
+                                                {% if chore.due_date %}
+                                                    {% set is_overdue = (chore.status != 'complete' and chore.due_date < now_date) %}
+                                                    &middot;
+                                                    <span class="{% if is_overdue %}text-danger fw-semibold{% endif %}">
+                                                        Due {{ chore.due_date.strftime('%b %d, %Y') }}{% if is_overdue %} (overdue){% endif %}
+                                                    </span>
+                                                {% endif %}
+                                            </small>
+                                        </div>
+
+                                        {% if chore.status == "todo" %}
+                                            <span class="badge text-bg-warning">To Do</span>
+                                        {% elif chore.status == "in_progress" %}
+                                            <span class="badge text-bg-secondary">In Progress</span>
+                                        {% elif chore.status == "complete" %}
+                                            <span class="badge text-bg-success">Complete</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">No chores available.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Supplies</h5>
+
+                    {% if all_supplies %}
+                        <div class="list-group">
+                            {% for supply in all_supplies %}
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>{{ supply.name }}</span>
+
+                                    {% if supply.status == "low" %}
+                                        <span class="badge text-bg-warning">Low</span>
+                                    {% elif supply.status == "out" %}
+                                        <span class="badge text-bg-danger">Out</span>
+                                    {% elif supply.status == "ok" %}
+                                        <span class="badge text-bg-success">Ok</span>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">Supplies are stocked.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Quick Actions</h5>
+
+                    {% if not current_user.is_authenticated %}
+                        <p class="text-muted small mb-2">Sign in (top right) to use these.</p>
+                    {% endif %}
+
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-dark"
+                                {% if current_user.is_authenticated %}
+                                    data-bs-toggle="modal" data-bs-target="#addChoreModal"
+                                {% else %}
+                                    disabled title="Sign in to add"
+                                {% endif %}>
+                            + Add Chore
+                        </button>
+
+                        <button type="button" class="btn btn-outline-dark"
+                                {% if current_user.is_authenticated %}
+                                    data-bs-toggle="modal" data-bs-target="#choreStatusModal"
+                                {% else %}
+                                    disabled title="Sign in to update"
+                                {% endif %}>
+                            Update Chore Status
+                        </button>
+
+                        <button type="button" class="btn btn-outline-dark"
+                                {% if current_user.is_authenticated %}
+                                    data-bs-toggle="modal" data-bs-target="#supplyStatusModal"
+                                {% else %}
+                                    disabled title="Sign in to update"
+                                {% endif %}>
+                            Update Supply Status
+                        </button>
+
+                        <button type="button" class="btn btn-outline-dark"
+                                {% if current_user.is_authenticated %}
+                                    data-bs-toggle="modal" data-bs-target="#reportIssueModal"
+                                {% else %}
+                                    disabled title="Sign in to report"
+                                {% endif %}>
+                            Report House Issue
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                        <h5 class="card-title mb-0">House Issues</h5>
+                        <small class="text-muted">
+                            Created reports on current household issues.
+                        </small>
+                    </div>
+
+                    {% if all_issues %}
+                        <div class="list-group">
+                            {% for issue in all_issues %}
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                                        <div class="flex-grow-1">
+                                            <strong>{{ issue.title }}</strong>
+                                            {% if issue.status == "open" %}
+                                                <span class="badge text-bg-danger ms-1">Open</span>
+                                            {% else %}
+                                                <span class="badge text-bg-success ms-1">Resolved</span>
+                                            {% endif %}
+                                            <br>
+                                            <small class="text-muted">
+                                                Reported by
+                                                {% if issue.reporter %}
+                                                    <strong>{{ issue.reporter.username }}</strong>
+                                                {% else %}
+                                                    <em>unknown</em>
+                                                {% endif %}
+                                                on {{ issue.created_at.strftime('%b %d, %Y at %I:%M %p') }}
+                                            </small>
+                                            {% if issue.description %}
+                                                <p class="mb-0 mt-1">{{ issue.description }}</p>
+                                            {% endif %}
+                                        </div>
+
+                                        {% if current_user.is_authenticated %}
+                                            <div class="d-flex flex-column gap-1">
+                                                {% if issue.status == "open" %}
+                                                    <form method="post"
+                                                          action="{{ url_for('main.update_issue_status', code=household_code, issue_id=issue.id) }}">
+                                                        <input type="hidden" name="status" value="resolved">
+                                                        <button type="submit" class="btn btn-sm btn-outline-success">
+                                                            Mark Resolved
+                                                        </button>
+                                                    </form>
+                                                {% else %}
+                                                    <form method="post"
+                                                          action="{{ url_for('main.update_issue_status', code=household_code, issue_id=issue.id) }}">
+                                                        <input type="hidden" name="status" value="open">
+                                                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                            Re-open
+                                                        </button>
+                                                    </form>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">No issues reported. 🎉</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="modal fade" id="addChoreModal" tabindex="-1" aria-labelledby="addChoreModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('main.add_chore', code=household_code) }}">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addChoreModalLabel">Add a Chore</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    {% if current_user.is_authenticated %}
+                        <div class="mb-3">
+                            <label for="choreTitle" class="form-label">Title</label>
+                            <input type="text" class="form-control" id="choreTitle" name="title"
+                                   maxlength="100" required
+                                   placeholder="e.g. Take out recycling">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="choreAssignee" class="form-label">Assign to</label>
+                            <select class="form-select" id="choreAssignee" name="assigned_roomie_id">
+                                <option value="">Unassigned</option>
+                                {% for roomie in household.roomies %}
+                                    <option value="{{ roomie.id }}"
+                                        {% if roomie.id == current_user.id %}selected{% endif %}>
+                                        {{ roomie.username }}{% if roomie.id == current_user.id %} (me){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="choreDueDate" class="form-label">
+                                Due date <span class="text-muted">(optional)</span>
+                            </label>
+                            <input type="date" class="form-control" id="choreDueDate" name="due_date">
+                        </div>
+                    {% else %}
+                        <p class="mb-0">Please sign in first.</p>
+                    {% endif %}
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    {% if current_user.is_authenticated %}
+                        <button type="submit" class="btn btn-dark">Add Chore</button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="choreStatusModal" tabindex="-1" aria-labelledby="choreStatusModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="choreStatusModalLabel">Update Chore Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                {% if current_user.is_authenticated %}
+                    <p class="text-muted">Signed in as {{ current_user.username }}</p>
+
+                    {% if user_chores %}
+                        <div class="list-group">
+                            {% for chore in user_chores %}
+                                <div class="list-group-item">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                        <div>
+                                            <strong>{{ chore.title }}</strong><br>
+                                            <small class="text-muted">
+                                                Current status:
+                                                {% if chore.status == "todo" %}
+                                                    To Do
+                                                {% elif chore.status == "in_progress" %}
+                                                    In Progress
+                                                {% endif %}
+                                                {% if chore.due_date %}
+                                                    &middot; Due {{ chore.due_date.strftime('%b %d, %Y') }}
+                                                {% endif %}
+                                            </small>
+                                        </div>
+
+                                        <div class="d-flex gap-2 flex-wrap">
+                                            <form method="post" action="{{ url_for('main.update_chore_status', code=household_code, chore_id=chore.id) }}">
+                                                <input type="hidden" name="status" value="todo">
+                                                <button type="submit" class="btn btn-sm btn-outline-warning">To Do</button>
+                                            </form>
+
+                                            <form method="post" action="{{ url_for('main.update_chore_status', code=household_code, chore_id=chore.id) }}">
+                                                <input type="hidden" name="status" value="in_progress">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary">In Progress</button>
+                                            </form>
+
+                                            <form method="post" action="{{ url_for('main.update_chore_status', code=household_code, chore_id=chore.id) }}">
+                                                <input type="hidden" name="status" value="complete">
+                                                <button type="submit" class="btn btn-sm btn-outline-success">Complete</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="mb-0">You have no incomplete chores.</p>
+                    {% endif %}
+                {% else %}
+                    <p class="mb-0">No signed-in user found.</p>
+                {% endif %}
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="supplyStatusModal" tabindex="-1" aria-labelledby="supplyStatusModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="supplyStatusModalLabel">Update Supply Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <p class="text-muted">Shared supply statuses for {{ household.name }}</p>
+
+                {% if all_supplies %}
+                    <div class="list-group">
+                        {% for supply in all_supplies %}
+                            <div class="list-group-item">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                    <div>
+                                        <strong>{{ supply.name }}</strong><br>
+                                        <small class="text-muted">
+                                            Current status:
+                                            {% if supply.status == "ok" %}
+                                                Ok
+                                            {% elif supply.status == "low" %}
+                                                Low
+                                            {% elif supply.status == "out" %}
+                                                Out
+                                            {% endif %}
+                                        </small>
+                                    </div>
+
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <form method="post" action="{{ url_for('main.update_supply_status', code=household_code, supply_id=supply.id) }}">
+                                            <input type="hidden" name="status" value="ok">
+                                            <button type="submit" class="btn btn-sm btn-outline-success">Ok</button>
+                                        </form>
+
+                                        <form method="post" action="{{ url_for('main.update_supply_status', code=household_code, supply_id=supply.id) }}">
+                                            <input type="hidden" name="status" value="low">
+                                            <button type="submit" class="btn btn-sm btn-outline-warning">Low</button>
+                                        </form>
+
+                                        <form method="post" action="{{ url_for('main.update_supply_status', code=household_code, supply_id=supply.id) }}">
+                                            <input type="hidden" name="status" value="out">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Out</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="mb-0">No supplies found.</p>
+                {% endif %}
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="reportIssueModal" tabindex="-1" aria-labelledby="reportIssueModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('main.report_issue', code=household_code) }}">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="reportIssueModalLabel">Report a House Issue</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    {% if current_user.is_authenticated %}
+                        <p class="text-muted small">
+                            Reporting as <strong>{{ current_user.username }}</strong>.
+                            Your housemates and the landlord will see this on the dashboard.
+                        </p>
+
+                        <div class="mb-3">
+                            <label for="issueTitle" class="form-label">Title</label>
+                            <input type="text" class="form-control" id="issueTitle" name="title"
+                                   maxlength="200" required
+                                   placeholder="e.g. Leak under kitchen sink">
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="issueDescription" class="form-label">
+                                Details <span class="text-muted">(optional)</span>
+                            </label>
+                            <textarea class="form-control" id="issueDescription" name="description"
+                                      rows="3" maxlength="500"
+                                      placeholder="What's going on? Any context that would help fix it?"></textarea>
+                        </div>
+                    {% else %}
+                        <p class="mb-0">Please sign in first.</p>
+                    {% endif %}
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    {% if current_user.is_authenticated %}
+                        <button type="submit" class="btn btn-dark">Submit Report</button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
