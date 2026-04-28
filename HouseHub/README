@@ -1,3 +1,22 @@
-THIS IS A LO-FI PROTOTYPE FOR MY HCI PROJECT.
+THIS IS A HI-FI PROTOTYPE FOR MY HCI PROJECT.
 
-To use, simply type "flask run" into a terminal within the directory. The website will then be running on http://127.0.0.1:5000.
+---------------------------------------------------------------------------------------------------------------------------------------
+
+BEFORE RUNNING
+
+This prototype was built using Python and Flask.
+
+You should install all requirements to make this website run using:
+
+pip install -r requirements.txt
+
+---------------------------------------------------------------------------------------------------------------------------------------
+
+HOW TO RUN WEBSITE
+
+To use, simply type "flask run" into a terminal within the root directory. The website will then be running on http://127.0.0.1:5000.
+(port may differ, check stdout for actually website location)
+
+To reset the database to its initial version, delete the file ~/instance/househub.db.
+
+---------------------------------------------------------------------------------------------------------------------------------------
